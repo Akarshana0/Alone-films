@@ -1,0 +1,212 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>ALONE Films | Watch & Download</title>
+    
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;600;700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+
+    <style>
+        :root {
+            --bg-color: #0b0b0b;
+            --card-bg: #161616;
+            --accent-purple: #9d4edd;
+            --text-main: #ffffff;
+            --text-dim: #a0a0a0;
+            --chip-bg: #222222;
+        }
+
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        body { 
+            font-family: 'Inter', sans-serif; 
+            background-color: var(--bg-color); 
+            color: var(--text-main);
+            padding-bottom: 50px;
+        }
+
+        header { padding: 20px 5%; text-align: center; }
+        .brand-logo { font-size: 2rem; font-weight: 800; text-transform: uppercase; letter-spacing: 2px; margin-bottom: 20px; display: block; text-decoration: none; color: #fff; }
+        .brand-logo span { color: var(--accent-purple); text-shadow: 0 0 15px var(--accent-purple); }
+
+        .search-container { position: relative; max-width: 600px; margin: 0 auto 25px; }
+        .search-bar { width: 100%; padding: 15px 60px 15px 25px; border-radius: 30px; border: 1px solid #333; background: #1a1a1a; color: #fff; font-size: 1rem; outline: none; }
+        .search-btn { position: absolute; right: 5px; top: 5px; background: var(--accent-purple); border: none; width: 45px; height: 45px; border-radius: 50%; color: #fff; cursor: pointer; }
+
+        .category-container { overflow-x: auto; white-space: nowrap; display: flex; gap: 12px; padding: 10px 5%; margin-bottom: 30px; scrollbar-width: none; }
+        .category-container::-webkit-scrollbar { display: none; }
+        .cat-chip { background: var(--chip-bg); color: var(--text-main); padding: 10px 22px; border-radius: 25px; font-size: 0.9rem; font-weight: 500; cursor: pointer; transition: 0.3s; border: 1px solid transparent; }
+        .cat-chip.active { background: #fff; color: #000; }
+
+        .container { padding: 0 5%; }
+        .movie-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 20px; }
+        @media (min-width: 768px) { .movie-grid { grid-template-columns: repeat(4, 1fr); } }
+
+        .movie-card { background: none; border-radius: 15px; overflow: hidden; transition: transform 0.3s; cursor: pointer; }
+        .movie-card:hover { transform: translateY(-5px); }
+        .poster-box { position: relative; width: 100%; aspect-ratio: 2/3; border-radius: 12px; overflow: hidden; background: #222; }
+        .poster-box img { width: 100%; height: 100%; object-fit: cover; }
+        .rating-tag { position: absolute; top: 10px; right: 10px; background: rgba(0,0,0,0.7); color: #f5c518; padding: 4px 8px; border-radius: 6px; font-size: 0.8rem; font-weight: bold; }
+        .movie-details { padding: 12px 5px; }
+        .m-title { font-size: 1rem; font-weight: 600; margin-bottom: 4px; display: block; }
+        .m-year { font-size: 0.85rem; color: var(--text-dim); }
+
+        /* --- PLAYER & MODAL UPDATES --- */
+        .modal { position: fixed; top:0; left:0; width:100%; height:100%; background: rgba(0,0,0,0.98); z-index: 2000; display: none; flex-direction: column; }
+        .modal.active { display: flex; }
+        
+        .player-area { 
+            width: 100%; 
+            aspect-ratio: 16/9; 
+            background: #000; 
+            position: relative;
+        }
+
+        /* Fullscreen mode එකේදී වීඩියෝව සම්පූර්ණ තිරයටම පිරවීමට */
+        .player-area:fullscreen { width: 100vw; height: 100vh; aspect-ratio: unset; }
+        .player-area:-webkit-full-screen { width: 100vw; height: 100vh; aspect-ratio: unset; }
+
+        iframe { width:100%; height:100%; border:none; }
+        .modal-info { padding: 25px; overflow-y: auto; }
+        .close-modal { position: absolute; top: 15px; right: 20px; font-size: 2.5rem; color: #fff; cursor: pointer; z-index: 2100; }
+        
+        .btn-group { display: flex; gap: 10px; margin: 20px 0; }
+        .dl-btn { background: #00b4d8; color: #000; padding: 12px 20px; border-radius: 8px; border:none; font-weight: bold; cursor: pointer; flex: 1; display: flex; align-items: center; justify-content: center; gap: 8px; transition: 0.3s; }
+        .dl-btn:hover { opacity: 0.8; }
+    </style>
+</head>
+<body>
+
+    <header>
+        <a href="#" class="brand-logo" onclick="location.reload()">ALONE <span>FILMS</span></a>
+        <div class="search-container">
+            <input type="text" class="search-bar" id="searchInput" placeholder="Search any movie (e.g. Avatar, Harry Potter)...">
+            <button class="search-btn" id="searchBtn"><i class="fa-solid fa-magnifying-glass"></i></button>
+        </div>
+        <div class="category-container" id="categoryList"></div>
+    </header>
+
+    <div class="container">
+        <div class="movie-grid" id="movieGrid"></div>
+    </div>
+
+    <div class="modal" id="movieModal">
+        <span class="close-modal" id="closeModal">&times;</span>
+        <div class="player-area" id="playerContainer"></div>
+        <div class="modal-info">
+            <h2 id="modalTitle">Movie Title</h2>
+            <div class="btn-group">
+                <button class="dl-btn" onclick="downloadMovie()"><i class="fa-solid fa-download"></i> DOWNLOAD</button>
+                <button class="dl-btn" style="background:#333; color:#fff;" onclick="toggleFullScreen()"><i class="fa-solid fa-expand"></i> FULLSCREEN</button>
+            </div>
+            <p id="modalDesc" style="color:#ccc; line-height:1.6;"></p>
+        </div>
+    </div>
+
+    <script>
+        const API_KEY = "3fd2be6f0c70a2a598f084ddfb75487c";
+        const IMG_PATH = "https://image.tmdb.org/t/p/w500";
+        let currentMovie = null;
+
+        const genres = [
+            { id: null, name: "All" },
+            { id: 28, name: "Action" },
+            { id: 12, name: "Adventure" },
+            { id: 16, name: "Animation" },
+            { id: 35, name: "Comedy" },
+            { id: 27, name: "Horror" },
+            { id: 878, name: "Sci-Fi" }
+        ];
+
+        window.onload = () => {
+            renderChips();
+            fetchMovies(`https://api.themoviedb.org/3/trending/movie/week?api_key=${API_KEY}`);
+        };
+
+        function renderChips() {
+            const container = document.getElementById('categoryList');
+            genres.forEach(g => {
+                const chip = document.createElement('div');
+                chip.className = `cat-chip ${g.name === 'All' ? 'active' : ''}`;
+                chip.textContent = g.name;
+                chip.onclick = () => {
+                    document.querySelectorAll('.cat-chip').forEach(c => c.classList.remove('active'));
+                    chip.classList.add('active');
+                    let url = g.id ? `https://api.themoviedb.org/3/discover/movie?api_key=${API_KEY}&with_genres=${g.id}` : `https://api.themoviedb.org/3/trending/movie/week?api_key=${API_KEY}`;
+                    fetchMovies(url);
+                };
+                container.appendChild(chip);
+            });
+        }
+
+        async function fetchMovies(url) {
+            const res = await fetch(url);
+            const data = await res.json();
+            const grid = document.getElementById('movieGrid');
+            grid.innerHTML = '';
+            data.results.forEach(m => {
+                if(!m.poster_path) return;
+                const card = document.createElement('div');
+                card.className = 'movie-card';
+                card.innerHTML = `<div class="poster-box"><img src="${IMG_PATH + m.poster_path}"><span class="rating-tag">${m.vote_average.toFixed(1)}</span></div><div class="movie-details"><span class="m-title">${m.title}</span><span class="m-year">${m.release_date ? m.release_date.split('-')[0] : ''}</span></div>`;
+                card.onclick = () => openModal(m);
+                grid.appendChild(card);
+            });
+        }
+
+        function openModal(m) {
+            currentMovie = m;
+            document.getElementById('modalTitle').textContent = m.title;
+            document.getElementById('modalDesc').textContent = m.overview;
+            
+            const playerContainer = document.getElementById('playerContainer');
+            playerContainer.innerHTML = `
+                <iframe 
+                    src="https://vidsrc.me/embed/movie?tmdb=${m.id}&autoplay=1" 
+                    allow="autoplay; encrypted-media; picture-in-picture" 
+                    allowfullscreen>
+                </iframe>`;
+            
+            document.getElementById('movieModal').classList.add('active');
+        }
+
+        document.getElementById('closeModal').onclick = () => {
+            document.getElementById('movieModal').classList.remove('active');
+            document.getElementById('playerContainer').innerHTML = '';
+            if (document.fullscreenElement) document.exitFullscreen();
+        };
+
+        function downloadMovie() {
+            const query = `${currentMovie.title} ${currentMovie.release_date.split('-')[0]} download 1080p`;
+            window.open(`https://www.google.com/search?q=${encodeURIComponent(query)}`, '_blank');
+        }
+
+        /* --- UPDATED FULLSCREEN FUNCTION --- */
+        function toggleFullScreen() {
+            const elem = document.getElementById("playerContainer");
+            
+            if (!document.fullscreenElement) {
+                if (elem.requestFullscreen) {
+                    elem.requestFullscreen();
+                } else if (elem.webkitRequestFullscreen) { /* Safari */
+                    elem.webkitRequestFullscreen();
+                } else if (elem.msRequestFullscreen) { /* IE11 */
+                    elem.msRequestFullscreen();
+                }
+            } else {
+                if (document.exitFullscreen) {
+                    document.exitFullscreen();
+                }
+            }
+        }
+
+        document.getElementById('searchBtn').onclick = () => {
+            const q = document.getElementById('searchInput').value;
+            if(q) fetchMovies(`https://api.themoviedb.org/3/search/movie?api_key=${API_KEY}&query=${q}`);
+        };
+    </script>
+</body>
+</html>
