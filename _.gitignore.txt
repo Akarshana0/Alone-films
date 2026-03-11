@@ -1,0 +1,17 @@
+# ALONE Films – .gitignore
+
+# API key config (keep your key private)
+config.js
+
+# OS / editor junk
+.DS_Store
+Thumbs.db
+*.log
+.vscode/
+.idea/
+
+# Node (if you ever add a build step)
+node_modules/
+dist/
+.env
+.env.local
